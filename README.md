@@ -97,6 +97,17 @@ When the checkout happens in the worktree you're already in, you stay in your cu
 
 Status filters suppress the stack tree and use a flat list (metadata-only diffs cannot satisfy worktree-status filters).
 
+### Move within a stack
+
+```sh
+git workon up                    # check out the next branch up, away from the trunk
+git workon down 2                # two branches down, toward the trunk
+git workon top                   # top of the stack
+git workon bottom                # bottom of the stack (not the trunk)
+```
+
+These follow your Graphite or gh-stack metadata. A branch with its own worktree is navigated to, and any other is checked out in the current worktree. Merged and deleted branches are skipped. See [Stacked diffs](docs/recipes/stacked-diffs.md#moving-within-a-stack).
+
 ### List worktrees
 
 ```sh

@@ -16,6 +16,7 @@ pub struct Origin {
     dir: PathBuf,
     worktree: PathBuf,
     branch: Option<String>,
+    stay_when_unmoved: bool,
 }
 
 impl Origin {
@@ -27,15 +28,25 @@ impl Origin {
             dir: std::env::current_dir().ok()?,
             worktree: worktree.path().to_path_buf(),
             branch: worktree.branch().ok().flatten(),
+            stay_when_unmoved: false,
         })
     }
 
-    /// Whether the command moved HEAD in the worktree the user was already in.
+    /// Keep the original directory even when the command leaves HEAD where it was.
+    pub fn stay_when_unmoved(self) -> Self {
+        Self {
+            stay_when_unmoved: true,
+            ..self
+        }
+    }
+
+    /// Whether the user should stay in their original directory.
     ///
     /// Naming the branch that is already checked out (`workon main` from `main/src`) is not a
     /// checkout, and still goes to the worktree root.
-    fn checked_out_in_place(&self, worktree: &WorktreeDescriptor) -> bool {
-        worktree.path() == self.worktree && worktree.branch().ok().flatten() != self.branch
+    fn stays(&self, worktree: &WorktreeDescriptor) -> bool {
+        worktree.path() == self.worktree
+            && (self.stay_when_unmoved || worktree.branch().ok().flatten() != self.branch)
     }
 }
 
@@ -43,7 +54,7 @@ impl Origin {
 /// new branch still has it, and the worktree root otherwise.
 pub fn path<'a>(origin: Option<&'a Origin>, worktree: &'a WorktreeDescriptor) -> &'a Path {
     match origin {
-        Some(origin) if origin.checked_out_in_place(worktree) && origin.dir.is_dir() => &origin.dir,
+        Some(origin) if origin.stays(worktree) && origin.dir.is_dir() => &origin.dir,
         _ => worktree.path(),
     }
 }

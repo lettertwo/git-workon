@@ -49,6 +49,14 @@ pub enum Cmd {
     New(New),
     Prune(Prune),
     ShellInit(ShellInit),
+    /// Move up the stack, away from the trunk.
+    Up(StackStep),
+    /// Move down the stack, toward the trunk.
+    Down(StackStep),
+    /// Move to the top of the stack, farthest from the trunk.
+    Top(StackMotion),
+    /// Move to the bottom of the stack, closest to the trunk.
+    Bottom(StackMotion),
     #[command(name = "_complete", hide = true)]
     Complete(Complete),
     /// Output the man page to stdout (hidden).
@@ -237,9 +245,34 @@ pub struct Checkout {
     #[clap(skip)]
     #[allow(dead_code)]
     pub no_stack: bool,
+    /// Set when moving within the host's own stack, where the branch being left stays
+    /// reachable from the same worktree and so needs no eviction notice.
+    #[clap(skip)]
+    #[allow(dead_code)]
+    pub within_stack: bool,
     /// Bail on conflict instead of prompting (propagated from `--json`; also
     /// accepted directly for scripting and testing).
     #[arg(long)]
+    pub no_interactive: bool,
+}
+
+/// Arguments for `up` and `down`.
+#[derive(Debug, Args)]
+pub struct StackStep {
+    /// Number of branches to move, stopping at the end of the stack
+    #[arg(value_name = "N", default_value_t = 1, value_parser = clap::value_parser!(u16).range(1..))]
+    pub count: u16,
+    #[command(flatten)]
+    pub motion: StackMotion,
+}
+
+/// Arguments shared by `up`, `down`, `top`, and `bottom`.
+#[derive(Debug, Args)]
+pub struct StackMotion {
+    #[clap(skip)]
+    #[allow(dead_code)]
+    pub no_stack: bool,
+    #[arg(long, help = "Disable interactive mode (for testing/scripting)")]
     pub no_interactive: bool,
 }
 

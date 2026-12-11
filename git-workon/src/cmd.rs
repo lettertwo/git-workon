@@ -9,12 +9,13 @@ mod generate_man;
 mod init;
 mod list;
 mod r#move; // r#move because "move" is a reserved keyword
+mod navigate;
 mod new;
 mod prune;
 mod shell_init;
 
 use miette::Result;
-use workon::WorktreeDescriptor;
+use workon::{StackMove, WorktreeDescriptor};
 
 use crate::cli::Cmd;
 
@@ -38,6 +39,10 @@ impl Run for Cmd {
             Cmd::Prune(cmd) => cmd.run(),
             Cmd::ShellInit(cmd) => cmd.run(),
             Cmd::GenerateMan(cmd) => cmd.run(),
+            Cmd::Up(cmd) => cmd.motion.go(StackMove::Up(cmd.count.into())),
+            Cmd::Down(cmd) => cmd.motion.go(StackMove::Down(cmd.count.into())),
+            Cmd::Top(cmd) => cmd.go(StackMove::Top),
+            Cmd::Bottom(cmd) => cmd.go(StackMove::Bottom),
         }
     }
 }

@@ -121,11 +121,33 @@ When a short name matches a branch on more than one remote, resolve with the exi
 "first iterated". Local branches still win over any remote. Prompt only when two
 equally-preferred remotes both carry the name.
 
-### Relative motion stays with gt
+### Relative motion
 
-`workon up` / `workon down` are intentionally **not** added. Relative intra-stack motion
-and stack metadata remain gt's responsibility; workon owns the worktree layer and named
-resolution. (Consistent with the deleted-node rule below.)
+**Update (2026-12):** this section originally said `workon up` / `workon down` were
+intentionally not added, because relative motion belonged to gt. I reversed that. `workon`
+became the way I move through a stack anyway, and there are now two stack tools (ADR-028), so
+the right command depended on which one tracked the branch. Neither tool can `cd` the shell to
+the next branch's worktree, and neither shelves and restores conflicting changes.
+
+`up [n]`, `down [n]`, `top`, and `bottom` compute a target branch from the stack metadata
+`workon` already reads, then move there as `workon <target>` would. They only read metadata:
+creating, restacking, and submitting branches stay with the stack tool.
+
+- **They never create a worktree.** The current worktree always qualifies as a host, because
+  starting on the trunk is an error. From the trunk the target could be any stack, and the
+  ancestor walk in rule 3 misses a worktree that sits higher in the stack, so a move from there
+  could create a second worktree for the same stack. The error points at the bare `workon`
+  picker.
+- **Merged and deleted branches are skipped** without being counted, with a notice. Graphite's
+  metadata has no merged flag, so a merged branch counts as a step there until its local ref is
+  deleted. This differs from `workon <deleted-branch>`, which errors (below), because here the
+  user never named the dead branch.
+- **A fork prompts once**, listing the end of each path. With `--no-interactive` or `--json` it
+  returns `StackError::AmbiguousMove`.
+- **Moves stop at the ends** with a notice and exit 0. `down` stops at the bottom branch and
+  never continues to the trunk.
+- **They return an error outside a stack**: on an untracked branch, on a detached HEAD, with
+  `--no-stack`, or when the repository has no active stack tool.
 
 ### Metadata-only node with a deleted branch
 

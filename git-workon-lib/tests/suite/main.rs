@@ -8,6 +8,7 @@ mod changeset;
 mod clone;
 mod config;
 mod init;
+mod navigate;
 mod resolve;
 mod stack;
 mod stash;

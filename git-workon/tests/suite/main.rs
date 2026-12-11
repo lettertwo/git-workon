@@ -17,6 +17,7 @@ mod hooks;
 mod init;
 mod list;
 mod r#move;
+mod navigate;
 mod new;
 mod pr;
 mod prune;

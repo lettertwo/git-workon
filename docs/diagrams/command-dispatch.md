@@ -49,7 +49,7 @@ flowchart TD
     RESULT -->|Err| MIETTE["miette fancy\nerror output\n→ stderr"]
 
     RESULT -->|Ok Some + json_mode| JSON_OUT["serde_json pretty-print\n→ stdout"]
-    RESULT -->|Ok Some + text_mode| PATH_OUT["print worktree.path()\n→ stdout"]
+    RESULT -->|Ok Some + text_mode| PATH_OUT["print worktree.path(), or the\ncurrent directory after an\nin-place checkout\n→ stdout"]
     RESULT -->|Ok None| SILENT["(no output —\ncommand already printed)"]
 ```
 
@@ -73,6 +73,10 @@ flowchart TD
 4. Check if the name exists in stack metadata with no local branch — `DeletedNode` → structured error (`StackError::DeletedBranchNode`, points at `gt`)
 5. Otherwise `NotFound` → `None` → `Find` (will error: not found)
 
+## Stack navigation
+
+`up`, `down`, `top`, and `bottom` are ordinary subcommands, so they skip smart routing. `cmd/navigate.rs` gets the target branch from `workon::stack_destinations()`, then calls `workon::resolve_action()` on it: `Navigate` returns the branch's worktree, and anything else runs `Checkout` in an existing worktree.
+
 ## JSON propagation details
 
 `--json` is a global flag on `Cli`. After routing, `main.rs` explicitly sets fields on the selected command variant before calling `run()`:
@@ -83,10 +87,13 @@ flowchart TD
 | `Prune` | `prune.json = true` → prints JSON result, returns `None` |
 | `Doctor` | `doctor.json = true` → prints JSON issues, returns `None` |
 | `Find` | `find.no_interactive = true` → errors instead of prompting |
+| `Up`, `Down`, `Top`, `Bottom` | `no_interactive = true` → errors at a fork instead of prompting |
 | Others | no change — `Some(worktree)` is JSON-printed by `main` |
 
 ## Key files
 
 - `git-workon/src/main.rs` — routing, JSON propagation, output (`route_pr_ref_to_command`, `route_branch_to_command`, `branch_exists`)
+- `git-workon/src/landing.rs` — which directory to print after a command
+- `git-workon/src/cmd/navigate.rs` — `up`, `down`, `top`, `bottom`
 - `git-workon/src/cli.rs` — `Cli`, `Cmd`, and all arg structs
 - `git-workon-lib/src/pr.rs` — `is_pr_reference()`, `parse_pr_reference()`
