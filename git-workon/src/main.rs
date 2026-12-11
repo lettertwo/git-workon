@@ -5,6 +5,7 @@ mod dispatch;
 mod display;
 mod hooks;
 mod json;
+mod landing;
 mod output;
 mod picker;
 
@@ -125,6 +126,12 @@ fn main() -> Result<()> {
         }
     }
 
+    // Only these can check a branch out in the current worktree.
+    let origin = match &cmd {
+        Cmd::Find(_) | Cmd::Checkout(_) => landing::Origin::capture(),
+        _ => None,
+    };
+
     let worktree = match cmd.run() {
         Ok(wt) => wt,
         Err(ref e) if json_mode => emit_json_error(e),
@@ -139,7 +146,7 @@ fn main() -> Result<()> {
         // list/prune already printed their JSON in run()
         // other None cases: output nothing (valid for commands that don't return a worktree)
     } else if let Some(worktree) = worktree {
-        if let Some(path_str) = worktree.path().to_str() {
+        if let Some(path_str) = landing::path(origin.as_ref(), &worktree).to_str() {
             println!("{}", path_str);
         }
     }

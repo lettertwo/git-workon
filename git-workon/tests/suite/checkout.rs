@@ -263,3 +263,115 @@ fn checkout_restore_on_return() -> Result<(), Box<dyn std::error::Error>> {
 
     Ok(())
 }
+
+// ── landing directory ─────────────────────────────────────────────────────────
+
+/// Run `git-workon` from `dir` and return the path it printed.
+fn printed_path(
+    dir: &std::path::Path,
+    args: &[&str],
+) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    let output = cargo_bin_cmd!("git-workon")
+        .current_dir(dir)
+        .args(args)
+        .output()?;
+    assert!(
+        output.status.success(),
+        "{args:?} failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    Ok(PathBuf::from(String::from_utf8(output.stdout)?.trim_end()))
+}
+
+/// main → feat-a (worktree) → feat-b (no worktree).
+fn stacked_fixture() -> Result<Fixture, Box<dyn std::error::Error>> {
+    FixtureBuilder::new()
+        .bare(true)
+        .default_branch("main")
+        .worktree("main")
+        .worktree("feat-a")
+        .config("workon.stackModel", "gh-stack")
+        .gh_stack(None, 1, "main", &["feat-a", "feat-b"])
+        .build()
+}
+
+#[test]
+fn in_place_checkout_keeps_the_subdirectory() -> Result<(), Box<dyn std::error::Error>> {
+    let fixture = stacked_fixture()?;
+    let home = fixture.root()?.join("feat-a");
+    // Untracked, so the directory survives the checkout.
+    let sub = home.join("src");
+    std::fs::create_dir(&sub)?;
+    std::fs::write(sub.join("notes.txt"), "notes")?;
+
+    let landed = printed_path(&sub, &["feat-b"])?;
+
+    assert_eq!(landed.canonicalize()?, sub.canonicalize()?);
+    git2::Repository::open(&home)?.assert(predicate::repo::head_matches("feat-b"));
+    Ok(())
+}
+
+#[test]
+fn in_place_checkout_falls_back_to_root_when_subdirectory_is_gone(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let fixture = stacked_fixture()?;
+    fixture
+        .commit("feat-a")
+        .file("src/a.rs", "a")
+        .create("add src")?;
+    let home = fixture.root()?.join("feat-a");
+
+    let landed = printed_path(&home.join("src"), &["feat-b"])?;
+
+    assert_eq!(landed.canonicalize()?, home.canonicalize()?);
+    Ok(())
+}
+
+#[test]
+fn naming_the_checked_out_branch_goes_to_the_root() -> Result<(), Box<dyn std::error::Error>> {
+    let fixture = stacked_fixture()?;
+    let home = fixture.root()?.join("feat-a");
+    let sub = home.join("src");
+    std::fs::create_dir(&sub)?;
+
+    let landed = printed_path(&sub, &["feat-a"])?;
+
+    assert_eq!(landed.canonicalize()?, home.canonicalize()?);
+    Ok(())
+}
+
+#[test]
+fn checkout_in_another_worktree_lands_at_its_root() -> Result<(), Box<dyn std::error::Error>> {
+    let fixture = stacked_fixture()?;
+    let root = fixture.root()?;
+    let sub = root.join("main").join("src");
+    std::fs::create_dir(&sub)?;
+    // Same-named directory in the host: only the current worktree keeps a subdirectory.
+    std::fs::create_dir(root.join("feat-a").join("src"))?;
+
+    let landed = printed_path(&sub, &["feat-b"])?;
+
+    assert_eq!(landed.canonicalize()?, root.join("feat-a").canonicalize()?);
+    Ok(())
+}
+
+#[test]
+fn in_place_checkout_json_reports_the_worktree_root() -> Result<(), Box<dyn std::error::Error>> {
+    let fixture = stacked_fixture()?;
+    let home = fixture.root()?.join("feat-a");
+    let sub = home.join("src");
+    std::fs::create_dir(&sub)?;
+    std::fs::write(sub.join("notes.txt"), "notes")?;
+
+    let output = cargo_bin_cmd!("git-workon")
+        .current_dir(&sub)
+        .args(["feat-b", "--json"])
+        .output()?;
+    let json: serde_json::Value = serde_json::from_slice(&output.stdout)?;
+
+    assert_eq!(
+        PathBuf::from(json["path"].as_str().expect("path")).canonicalize()?,
+        home.canonicalize()?
+    );
+    Ok(())
+}

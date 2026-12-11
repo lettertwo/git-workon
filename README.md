@@ -91,6 +91,8 @@ git workon my-feature            # smart-route: find worktree, or create one if 
 
 The bare `workon <name>` routing: PR reference → `new` (auto-fetch); existing worktree → `find` (navigate); local or remote tracking branch with no worktree → `new` (auto-attach); stack-home + branch in current stack → `checkout` (in-place HEAD switch); no match → `find` (error).
 
+When the checkout happens in the worktree you're already in, you stay in your current subdirectory, or move to the worktree root if the new branch doesn't have it. Moving to another worktree always lands at its root.
+
 `find` match priority: exact name > fuzzy dir/branch name > interactive picker. Multiple fuzzy matches trigger the picker. When stack-active, the picker shows a tree with `◉` (current), `◎` (exists), `◯` (metadata-only, no worktree). Pressing `Tab` on any item forces creation of a new worktree instead of navigating to an existing one. Selecting a `◯` item automatically routes to `new` to create/attach it.
 
 Status filters suppress the stack tree and use a flat list (metadata-only diffs cannot satisfy worktree-status filters).
