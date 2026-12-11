@@ -50,7 +50,7 @@ Maps subsystems and topics to relevant documentation files and source paths. Use
 - `docs/rfc/stacked-diffs.md` — research on stacked diff tools (Graphite, branchless, spr, Sapling, git-stack)
 - `docs/adr/023-unified-stack-tree-views.md` — unified tree rendering for list and find
 - `docs/adr/028-provider-neutral-stack-metadata.md` — shared `StackMetadata` + gh-stack as a second provider
-- Key source: `git-workon-lib/src/stack.rs`, `git-workon-lib/src/stack/graphite.rs`, `git-workon-lib/src/stack/gh_stack.rs`, `git-workon-lib/src/config.rs` (`stack_model`, `stack_auto_track`)
+- Key source: `git-workon-lib/src/stack.rs`, `git-workon-lib/src/stack/graphite.rs`, `git-workon-lib/src/stack/gh_stack.rs`, `git-workon-lib/src/navigate.rs` (`up`/`down`/`top`/`bottom` targets), `git-workon-lib/src/config.rs` (`stack_model`, `stack_auto_track`)
 
 ### pr / pull-request
 

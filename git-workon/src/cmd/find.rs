@@ -79,6 +79,7 @@ fn checkout_in_host(
     Checkout {
         branch: branch.to_string(),
         host_worktree: host,
+        within_stack: false,
         no_stack: find.no_stack,
         no_interactive: find.no_interactive,
     }

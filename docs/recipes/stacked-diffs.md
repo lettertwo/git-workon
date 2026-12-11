@@ -86,11 +86,39 @@ This is useful when you know you want the fallback behavior but disagree with wh
 
 ## Worktree per stack
 
-The recommended pattern is one worktree per stack. Inside a stack-worktree you navigate
-between branches with `gt up`/`gt down` (Graphite) or `gh stack up`/`gh stack down` (gh-stack),
-and extend the stack with `gt create` or `gh stack add`.
+The recommended pattern is one worktree per stack. Inside a stack-worktree you move between
+branches with `workon up` and `workon down`, and extend the stack with `gt create` (Graphite)
+or `gh stack add` (gh-stack).
 
 Use `git workon new` to start a **new stack** that forks off the current one.
+
+## Moving within a stack
+
+These work the same under Graphite and gh-stack. Use them through the `workon` shell function
+(see `git workon shell-init`), so your shell follows when the target branch has its own
+worktree.
+
+```bash
+workon up         # one branch up, away from the trunk
+workon down 2     # two branches down, toward the trunk
+workon top        # the top of the stack
+workon bottom     # the bottom of the stack (not the trunk)
+```
+
+A branch with its own worktree is navigated to. Any other is checked out in the worktree you're
+in, and you keep your subdirectory. These commands never create a worktree. If uncommitted
+changes conflict with the target, you're asked whether to shelve them, and they're restored when
+you come back.
+
+- Moving past the end stops there and tells you.
+- Merged branches and branches with no local ref are skipped. Graphite doesn't record merges in
+  its local metadata, so under Graphite a merged branch is only skipped once it's deleted.
+- If a Graphite stack forks above you, you pick the branch from a list. With `--no-interactive`
+  or `--json` you get an error that lists them.
+- On the trunk, run `workon` and pick a stack from the tree instead.
+
+If you have a branch named `up`, `down`, `top`, or `bottom`, reach its worktree with
+`git workon find up`.
 
 ## Creating worktrees
 

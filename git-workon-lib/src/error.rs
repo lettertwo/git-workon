@@ -342,6 +342,51 @@ pub enum StackError {
         )
     )]
     DeletedStackNode { branch: String },
+
+    #[error("No stack tool is active in this repository")]
+    #[diagnostic(
+        code(workon::stack::no_stack_tool),
+        help(
+            "Set up Graphite or gh-stack, or check workon.stackModel. \
+             'workon <branch>' works without a stack."
+        )
+    )]
+    NoStackTool,
+
+    #[error("Cannot move within a stack with --no-stack")]
+    #[diagnostic(
+        code(workon::stack::disabled),
+        help("Drop --no-stack, or name the branch: 'workon <branch>'.")
+    )]
+    StackDisabled,
+
+    #[error("HEAD is detached, so there is no branch to move from")]
+    #[diagnostic(
+        code(workon::stack::detached_head),
+        help("Name the branch to go to: 'workon <branch>'.")
+    )]
+    DetachedHead,
+
+    #[error("Branch '{branch}' is not part of a stack")]
+    #[diagnostic(
+        code(workon::stack::not_in_stack),
+        help("Name the branch to go to ('workon <branch>'), or track '{branch}' with your stack tool.")
+    )]
+    NotInStack { branch: String },
+
+    #[error("'{branch}' is the trunk, not a branch in a stack")]
+    #[diagnostic(
+        code(workon::stack::on_trunk),
+        help("Run 'workon' to pick a stack, or name a branch: 'workon <branch>'.")
+    )]
+    OnTrunk { branch: String },
+
+    #[error("The stack forks; this move could end on any of: {}", .candidates.join(", "))]
+    #[diagnostic(
+        code(workon::stack::ambiguous_move),
+        help("Name the branch to go to: 'workon <branch>'.")
+    )]
+    AmbiguousMove { candidates: Vec<String> },
 }
 
 /// Changeset assembly errors

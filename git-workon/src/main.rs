@@ -111,6 +111,8 @@ fn main() -> Result<()> {
             Cmd::Find(find) => find.no_interactive = true,
             Cmd::New(new) => new.no_interactive = true,
             Cmd::Checkout(c) => c.no_interactive = true,
+            Cmd::Up(step) | Cmd::Down(step) => step.motion.no_interactive = true,
+            Cmd::Top(motion) | Cmd::Bottom(motion) => motion.no_interactive = true,
             _ => {}
         }
     }
@@ -122,6 +124,8 @@ fn main() -> Result<()> {
             Cmd::Find(find) => find.no_stack = true,
             Cmd::New(new) => new.no_stack = true,
             Cmd::Checkout(checkout) => checkout.no_stack = true,
+            Cmd::Up(step) | Cmd::Down(step) => step.motion.no_stack = true,
+            Cmd::Top(motion) | Cmd::Bottom(motion) => motion.no_stack = true,
             _ => {}
         }
     }
@@ -129,6 +133,10 @@ fn main() -> Result<()> {
     // Only these can check a branch out in the current worktree.
     let origin = match &cmd {
         Cmd::Find(_) | Cmd::Checkout(_) => landing::Origin::capture(),
+        // `up` at the top moves nothing, so it leaves the user's directory alone too.
+        Cmd::Up(_) | Cmd::Down(_) | Cmd::Top(_) | Cmd::Bottom(_) => {
+            landing::Origin::capture().map(landing::Origin::stay_when_unmoved)
+        }
         _ => None,
     };
 
@@ -195,6 +203,7 @@ fn route_branch_to_command(
         workon::Resolution::Checkout { host } => Ok(Some(Cmd::Checkout(cli::Checkout {
             branch: name.to_string(),
             host_worktree: host,
+            within_stack: false,
             no_stack: false,
             no_interactive: false,
         }))),

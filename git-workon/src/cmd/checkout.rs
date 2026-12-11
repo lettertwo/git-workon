@@ -112,7 +112,8 @@ impl Run for Checkout {
         // Self-home: the host sits at T's own path, so the branch it held lost its
         // worktree. Rule 2/3 moves are same-stack motion and stay silent.
         if let Some(prev) = prev_branch {
-            if prev != self.branch
+            if !self.within_stack
+                && prev != self.branch
                 && workon::relative_worktree_path(&repo, host_wt.path()).as_deref()
                     == Some(self.branch.as_str())
             {
