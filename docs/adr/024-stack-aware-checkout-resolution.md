@@ -57,6 +57,14 @@ through and `find` navigates to the worktree by name. The checkout
 command prints a notice that the evicted branch no longer has a worktree and that
 `workon <branch>` creates one.
 
+### Landing directory after a checkout
+
+A checkout in the worktree the user is already in prints their current directory instead of
+the worktree root, so the shell wrapper leaves them where they were, as `git checkout` does.
+If the new branch doesn't have that directory, it prints the root. `--json` reports the
+worktree root in both cases. Navigating to another worktree, or naming the branch that is
+already checked out, lands at the root.
+
 ### Guard-rail invariant
 
 A branch lives in at most one worktree. The resolver always resolves a name to *that*
