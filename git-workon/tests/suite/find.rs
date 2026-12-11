@@ -189,6 +189,7 @@ const ARROW_UP: &[u8] = b"\x1b[A";
 const ARROW_DOWN: &[u8] = b"\x1b[B";
 const ENTER: &[u8] = b"\r";
 const TAB: &[u8] = b"\t";
+const ESC: &[u8] = b"\x1b";
 
 fn cargo_bin_path() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_git-workon"))
@@ -810,6 +811,35 @@ fn route_to_new_propagates_no_interactive() -> Result<(), Box<dyn std::error::Er
         .success();
 
     fixture.assert(predicate::repo::has_worktree("feature"));
+
+    Ok(())
+}
+
+/// The `(no matches)` row counts toward the redraw height. When it doesn't, each
+/// keystroke on a query with no matches strands a copy of the prompt on screen.
+#[test]
+fn find_picker_redraw_clears_no_matches_row() -> Result<(), Box<dyn std::error::Error>> {
+    let fixture = FixtureBuilder::new()
+        .bare(true)
+        .default_branch("main")
+        .worktree("alpha")
+        .worktree("bravo")
+        .build()?;
+
+    let mut session = spawn_interactive(fixture.as_ref(), &["find"]);
+
+    session.expect("Select a worktree")?;
+    session.send("z")?;
+    session.expect("(no matches)")?;
+
+    // The next redraw moves up over both rows: the prompt and `(no matches)`.
+    session.send("z")?;
+    session.expect("\x1b[2A")?;
+    session.expect("(no matches)")?;
+
+    session.send(ESC)?;
+    session.expect("\x1b[2A")?;
+    session.expect(expectrl::Eof)?;
 
     Ok(())
 }

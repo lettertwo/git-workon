@@ -64,11 +64,9 @@ pub fn select(
     let mut query = String::new();
     let mut rendered = render(&query);
     let mut cursor = rendered.cursor;
-    let mut prev_line_count = 0usize;
 
     // Initial draw.
-    draw(&term, prompt, &query, &rendered, cursor, prev_line_count)?;
-    prev_line_count = prompt_lines(prompt, &query) + rendered.lines.len();
+    let mut prev_line_count = draw(&term, prompt, &query, &rendered, cursor, 0)?;
 
     loop {
         match term.read_key().into_diagnostic()? {
@@ -77,29 +75,27 @@ pub fn select(
                 rendered = render(&query);
                 // Jump cursor to best match whenever the query changes.
                 cursor = rendered.cursor;
-                draw(&term, prompt, &query, &rendered, cursor, prev_line_count)?;
-                prev_line_count = prompt_lines(prompt, &query) + rendered.lines.len();
+                prev_line_count = draw(&term, prompt, &query, &rendered, cursor, prev_line_count)?;
             }
             Key::Backspace => {
                 query.pop();
                 rendered = render(&query);
                 cursor = rendered.cursor;
-                draw(&term, prompt, &query, &rendered, cursor, prev_line_count)?;
-                prev_line_count = prompt_lines(prompt, &query) + rendered.lines.len();
+                prev_line_count = draw(&term, prompt, &query, &rendered, cursor, prev_line_count)?;
             }
             Key::ArrowUp => {
                 let n = rendered.lines.len();
                 if n > 0 {
                     cursor = (cursor + n - 1) % n;
                 }
-                draw(&term, prompt, &query, &rendered, cursor, prev_line_count)?;
+                prev_line_count = draw(&term, prompt, &query, &rendered, cursor, prev_line_count)?;
             }
             Key::ArrowDown => {
                 let n = rendered.lines.len();
                 if n > 0 {
                     cursor = (cursor + 1) % n;
                 }
-                draw(&term, prompt, &query, &rendered, cursor, prev_line_count)?;
+                prev_line_count = draw(&term, prompt, &query, &rendered, cursor, prev_line_count)?;
             }
             Key::Enter if !rendered.keys.is_empty() => {
                 term.clear_last_lines(prev_line_count).into_diagnostic()?;
@@ -252,6 +248,8 @@ fn draw_multi(
 }
 
 /// Redraw the picker: clear the previous render, then emit prompt + list.
+///
+/// Returns the number of lines written, which the next redraw has to clear.
 fn draw(
     term: &Term,
     prompt: &str,
@@ -259,7 +257,7 @@ fn draw(
     rendered: &PickerRender,
     cursor: usize,
     prev_line_count: usize,
-) -> Result<()> {
+) -> Result<usize> {
     if prev_line_count > 0 {
         term.clear_last_lines(prev_line_count).into_diagnostic()?;
     }
@@ -276,9 +274,10 @@ fn draw(
     ))
     .into_diagnostic()?;
 
-    if rendered.lines.is_empty() {
+    let list_lines = if rendered.lines.is_empty() {
         term.write_line(&style::dim("  (no matches)"))
             .into_diagnostic()?;
+        1
     } else {
         for (i, line) in rendered.lines.iter().enumerate() {
             let row = if i == cursor {
@@ -290,15 +289,11 @@ fn draw(
             };
             term.write_line(&fit_line(term, &row)).into_diagnostic()?;
         }
-    }
+        rendered.lines.len()
+    };
 
     term.flush().into_diagnostic()?;
-    Ok(())
-}
-
-/// Number of lines the prompt occupies (always 1 in the current layout).
-fn prompt_lines(_prompt: &str, _query: &str) -> usize {
-    1
+    Ok(1 + list_lines)
 }
 
 /// RAII guard that restores the cursor on drop.
